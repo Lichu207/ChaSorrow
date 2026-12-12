@@ -510,6 +510,37 @@ def draw_floor():
             glVertex3f(x0, y0 + 100, 0)
     glEnd()
 
+def draw_back_wall():
+    # wall, menu board, shelves with cups
+    box(0, -505, 150, 1200, 10, 300, CREAM)
+    box(0, -499, 268, 1200, 2, 64, GREEN)
+    if cam_eye[1] > 15:
+        draw_word("ChaSorrow", 0, -496, 268, 5, WHITE, -1)
+    box(0, -495, 215, 230, 3, 80, accent())
+    box(0, -493, 215, 220, 3, 70, WHITE)
+    for n in range(4):
+        box(-20, -491, 238 - n * 16, 150, 2, 8, ITEMS[n + 1]['col'])
+    tubs = [(0.9, 0.6, 0.3), (0.5, 0.8, 0.5), (0.95, 0.6, 0.7)]
+    for sx in (-380, 380):
+        for zz in (130, 190):
+            box(sx, -480, zz, 200, 30, 6, WHITE)
+            for j in range(3):
+                cyl(sx - 70 + j * 36, -480, zz + 3, 11, 11, 22, tubs[j])
+            cyl(sx + 70, -480, zz + 3, 8, 10, 22, CREAM)
+
+def draw_side_wall(x):
+    box(x, 30, 150, 10, 1100, 300, CREAM)
+    box(x, 30, 268, 12, 1100, 64, GREEN)
+
+def draw_storefront():
+
+    box(-500, 560, 130, 40, 40, 260, WHITE)
+    box(500, 560, 130, 40, 40, 260, WHITE)
+    box(0, 560, 290, 1040, 40, 60, GREEN)
+    box(0, 538, 262, 1000, 4, 5, accent())
+    if cam_eye[1] <= 15:
+        draw_word("ChaSorrow", 0, 538, 290, 7, WHITE, 1)
+
 def draw_counter():
     #counter, current barista pad is yellow
     box(0, 15, 30, 540, 110, 60, GREEN)
@@ -587,113 +618,129 @@ def specialKeyListener(key, x, y):
         cam_height = min(400, cam_height + 10)
     if key == GLUT_KEY_DOWN:
         cam_height = max(-120, cam_height - 10)
-        
-#for testing-----------------------
-def draw_test_counter():
-    box(0, 15, 30, 540, 110, 60, GREEN)
-    box(0, 15, 61, 548, 118, 3, WHITE)
 
-
-def draw_test_floor():
-    glBegin(GL_QUADS)
-    for i in range(-5, 6):
-        for j in range(-4, 6):
-            glColor3f(1, 1, 1) if (i + j) % 2 == 0 else glColor3f(*FLOORCOLOR)
-            x0, y0 = i * 100, j * 100
-            glVertex3f(x0, y0, 0)
-            glVertex3f(x0 + 100, y0, 0)
-            glVertex3f(x0 + 100, y0 + 100, 0)
-            glVertex3f(x0, y0 + 100, 0)
-    glEnd()
-
-
-def setupCamera():
+#feature 9(HUD, fail, reset) press R to reset and P to pause
+def draw_text(x, y, text, font=GLUT_BITMAP_HELVETICA_18, color=TEXTCOLOR):
+    glColor3f(color[0], color[1], color[2])
     glMatrixMode(GL_PROJECTION)
+    glPushMatrix()
     glLoadIdentity()
-    gluPerspective(fovY, 1.25, 0.1, 1500)
+    gluOrtho2D(0, 1000, 0, 800)
     glMatrixMode(GL_MODELVIEW)
+    glPushMatrix()
     glLoadIdentity()
-    gluLookAt(cam_eye[0], cam_eye[1], cam_eye[2], 0, 100, 75, 0, 0, 1)
+    glRasterPos2f(x, y)
+    for ch in text:
+        glutBitmapCharacter(font, ord(ch))
+    glPopMatrix()
+    glMatrixMode(GL_PROJECTION)
+    glPopMatrix()
+    glMatrixMode(GL_MODELVIEW)
+
+def status_text(s):
+    k = s['item']
+    if k == 0:
+        return "None"
+    if s['ready']:
+        return ITEMS[k]['name'] + " (READY)"
+    if k <= 2:
+        return ITEMS[k]['name'] + " (" + str(int(s['fill'] * 100)) + "%)"
+    return ITEMS[k]['name'] + " (" + str(s['scoops']) + " scoop(s))"
+
+def draw_hud():
+    #Feature 9 (earnings, outlets, selection, served, missed)
+    draw_text(12, 770, "ChaSorrow   Outlets: " + str(outlets) + "   Earnings: Tk " + str(earnings))
+    draw_text(12, 744, "Next outlet at Tk " + str(outlets * 1000), GLUT_BITMAP_HELVETICA_12)
+    draw_text(12, 720, "Selected: " + status_text(stations[bar_station]) + " @ " + STATION_NAMES[bar_station],
+              GLUT_BITMAP_HELVETICA_12)
+    draw_text(12, 696, "Served: " + str(served) + "    Missed: " + str(missed) + "/" + str(MAX_MISSED))
+
+    draw_text(752, 775, "MENU", GLUT_BITMAP_HELVETICA_12)
+    for n in range(4):
+        draw_text(752, 757 - n * 16, str(n + 1) + "  " + ITEMS[n + 1]['name'] + "  Tk" + str(ITEMS[n + 1]['price']),
+                  GLUT_BITMAP_HELVETICA_12)
+    draw_text(752, 695, "Cam: " + CAM_NAMES[cam_preset], GLUT_BITMAP_HELVETICA_10)
 
 
-def showScreen():
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
-    glLoadIdentity()
-    glViewport(0, 0, 1000, 800)
-    setupCamera()
+    draw_text(12, 36, "A/D move | 1-2 drinks, SPACE dispense | 3-4 ice cream, S scoop | Left Click serve",
+              GLUT_BITMAP_HELVETICA_12)
+    draw_text(12, 16, "C camera | Arrows orbit/height | Right Click reset cam | L light | N spawn | P pause | R restart",
+              GLUT_BITMAP_HELVETICA_12)
 
-    draw_test_floor()
-    draw_test_counter()
-    draw_barista()
+    if msg_t > 0 and not game_over:
 
-    for c in customers:
-        draw_customer(c)
-        if c['state'] in ('wait', 'serving'):
-            draw_bubble(c)
-
-    for i in range(3):
-        draw_drink_machine(i)
-        draw_icecream_machine(i)
-        if stations[i]['item'] != 0:
-            draw_station_item(i)
-        if stations[i]['slide'] is not None:
-            draw_slide(i)
-
+        draw_text(330, 128, msg)
     if celeb_t > 0:
-        draw_celebration()
+        draw_text(300, 650, "NEW OUTLET UNLOCKED!  Outlet #" + str(outlets), GLUT_BITMAP_TIMES_ROMAN_24)
+    if paused and not game_over:
 
-    glutSwapBuffers()
+        draw_text(380, 400, "PAUSED - press P", GLUT_BITMAP_TIMES_ROMAN_24)
+    if game_over:
+        draw_text(390, 470, "SHIFT FAILED", GLUT_BITMAP_TIMES_ROMAN_24, (1, 1, 1))
+        draw_text(330, 420, "You missed " + str(MAX_MISSED) + " customers.", GLUT_BITMAP_HELVETICA_18, (1, 1, 1))
+        draw_text(330, 390, "Final earnings: Tk " + str(earnings), GLUT_BITMAP_HELVETICA_18, (1, 1, 1))
+        draw_text(330, 360, "Customers served: " + str(served), GLUT_BITMAP_HELVETICA_18, (1, 1, 1))
+        draw_text(330, 320, "Press R to restart", GLUT_BITMAP_HELVETICA_18, (1, 1, 1))
+
+def reset_game():
+    # R key, resets everything
+    global earnings, outlets, served, missed, game_over, paused, frame
+    global bar_x, bar_station, bar_phase, customers, stations, particles
+    global spawn_timer, celeb_t, msg, msg_t
+    earnings = 0
+    outlets = 1
+    served = 0
+    missed = 0
+    game_over = False
+    paused = False
+    frame = 0
+    bar_x = 0
+    bar_station = 1
+    bar_phase = 0
+    customers = []
+    stations = [new_station(), new_station(), new_station()]
+    particles = []
+    spawn_timer = 40
+    celeb_t = 0
+    msg = ""
+    msg_t = 0
 
 
-def update():
-    global frame, msg_t, celeb_t
-    frame += 1
-    update_barista()
-    update_spawning()
-    update_customers()
-    update_particles()
-    for i in range(3):
-        update_drink(stations[i])
-        update_icecream(stations[i])
-        update_slide(i)
-
-    if celeb_t > 0:
-        celeb_t -= 1
-    if msg_t > 0:
-        msg_t -= 1
-
-
-def idle():
-    if not paused and not game_over:
-        update()
-    glutPostRedisplay()
-
-
+#input and drawing(no more feature stuff from here, just representation)
 def keyboardListener(key, x, y):
-    global bar_station, paused
+    global bar_station, neon_on, cam_preset, paused
     k = key.lower()
 
+    # Feature 9
+    if k == b'r':
+        reset_game()
+        return
     if k == b'p':
         if not game_over:
             paused = not paused
         return
+    # Feature 7
+    if k == b'l':
+        neon_on = not neon_on
+        return
+    # Feature 8
+    if k == b'c':
+        cam_preset = (cam_preset + 1) % 3
+        return
 
     if game_over or paused:
         return
-
     s = stations[bar_station]
 
-    #feature 1
+    # Feature 1
     if k == b'a':
         bar_station = max(0, bar_station - 1)
     elif k == b'd':
         bar_station = min(2, bar_station + 1)
-
-    #feature 4
+    # Feature 4
     elif k == b'n':
         spawn_customer()
-
-    #feature 2 and 3: choose item
+    # Feature 2 and 3: choose item
     elif k in (b'1', b'2', b'3', b'4'):
         s['item'] = int(k)
         s['fill'] = 0
@@ -704,8 +751,7 @@ def keyboardListener(key, x, y):
         s['lever_t'] = 0
         s['lever'] = 0
         set_msg("Selected " + ITEMS[int(k)]['name'])
-
-    #feature 2: dispense
+    # Feature 2: dispense
     elif k == b' ':
         if s['item'] in (1, 2):
             if not s['ready'] and not s['disp']:
@@ -714,8 +760,7 @@ def keyboardListener(key, x, y):
             set_msg("Use S for ice cream")
         else:
             set_msg("Pick an item first (1-4)")
-
-    #feature 3: scoop
+    # Feature 3: scoop
     elif k == b's':
         if s['item'] in (3, 4):
             if s['lever_t'] == 0 and not (s['scoops'] >= 2 and s['topping']):
@@ -731,38 +776,114 @@ def keyboardListener(key, x, y):
             set_msg("Pick an item first (1-4)")
 
 
+
 def mouseListener(button, state, x, y):
-    if state == GLUT_DOWN and button == GLUT_LEFT_BUTTON:
+    if state != GLUT_DOWN:
+        return
+    if button == GLUT_LEFT_BUTTON:     #for feature 3(serve)
         if not paused and not game_over:
             serve_order()
-#--------------------------------------------------------
+    if button == GLUT_RIGHT_BUTTON:         #for feature 8(reset camera)
+        global cam_preset, cam_orbit, cam_height
+        cam_preset = 0
+        cam_orbit = 0
+        cam_height = 0
+
+
+def update():
+    global frame, msg_t, celeb_t
+    frame += 1
+    update_barista()
+    update_spawning()
+    update_customers()
+    for i in range(3):
+        update_drink(stations[i])
+        update_icecream(stations[i])
+        update_slide(i)
+    update_particles()
+    if celeb_t > 0:
+        celeb_t -= 1
+    if msg_t > 0:
+        msg_t -= 1
+
+def draw_scene():
+    glBegin(GL_QUADS)
+    glColor3f(0.95, 0.97, 0.90)
+    glVertex3f(-1400, 700, 0)
+    glVertex3f(1400, 700, 0)
+    glVertex3f(1400, 700, 800)
+    glVertex3f(-1400, 700, 800)
+    glEnd()
+    draw_floor()
+    draw_back_wall()
+    draw_side_wall(-600)
+    draw_side_wall(600)
+    draw_storefront()
+
+    front = cam_eye[1] > 15
+
+    if not front:
+        for c in customers:
+            draw_customer(c)
+            if c['state'] == 'wait' or c['state'] == 'serving':
+                draw_bubble(c)
+    else:
+        draw_barista()
+
+    draw_counter()
+    for i in range(3):
+        draw_drink_machine(i)
+        draw_icecream_machine(i)
+        if stations[i]['item'] != 0:
+            draw_station_item(i)
+        if stations[i]['slide'] is not None:
+            draw_slide(i)
+    for p in particles:
+        draw_particle(p)
+    if celeb_t > 0:
+        draw_celebration()
+
+    if front:
+        for c in customers:
+            draw_customer(c)
+            if c['state'] == 'wait' or c['state'] == 'serving':
+                draw_bubble(c)
+    else:
+        draw_barista()
+
+
+def idle():
+    if not paused and not game_over:
+        update()
+    glutPostRedisplay()
+
+
+def showScreen():
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+    glLoadIdentity()
+    glViewport(0, 0, 1000, 800)
+    setupCamera()
+    draw_scene()
+    draw_hud()
+    glutSwapBuffers()
 
 
 def main():
-    global quad,stations,customers,spawn_timer #remove stations,customers,spawn_timer
+    global quad
     glutInit()
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH)
     glutInitWindowSize(1000, 800)
     glutInitWindowPosition(0, 0)
     wind = glutCreateWindow(b"ChaSorrow")
     quad = gluNewQuadric()
-    #reset_game()
-
-    #glutDisplayFunc(showScreen)
-    #glutKeyboardFunc(keyboardListener)
-    #glutSpecialFunc(specialKeyListener)
-    #glutMouseFunc(mouseListener)
-    #glutIdleFunc(idle)
-#-------------------------------------------------------------
-    stations = [new_station(), new_station(), new_station()]
-    customers = []
-    spawn_timer = 40
+    reset_game()
 
     glutDisplayFunc(showScreen)
     glutKeyboardFunc(keyboardListener)
+    glutSpecialFunc(specialKeyListener)
     glutMouseFunc(mouseListener)
     glutIdleFunc(idle)
-#----------------------------------------------
+
 
     glutMainLoop()
 
