@@ -203,7 +203,9 @@ def update_drink(s):
             s['nozzle'] = max(0, s['nozzle'] - 0.07)
 
 #feature 3(ice cream)
+
 def draw_icecream(kind, scoops, topping):
+    #icecream cone with scoops
     col = ITEMS[kind]['col']
     cyl(0, 0, 2, 3, 14, 30, (0.9, 0.7, 0.4))
     for i in range(scoops):
@@ -213,8 +215,110 @@ def draw_icecream(kind, scoops, topping):
 
 
 
+def draw_icecream_machine(i):
+    # machine with a lever that pullls down
+    s = stations[i]
+    sx = STATION_X[i]
+    box(sx + 75, 10, 120, 22, 26, 120, LGREEN)
+    box(sx + 58, 10, 165, 34, 14, 12, GRAY)
+    glPushMatrix()
+    glTranslatef(sx + 42, 10, 159)
+    glRotatef(180, 1, 0, 0)
+    glColor3f(1, 1, 1)
+    gluCylinder(quad, 9, 3, 14, 10, 1)
+    glPopMatrix()
+    glPushMatrix()
+    glTranslatef(sx + 75, -6, 150)
+    glRotatef(s['lever'] * 70, 1, 0, 0)
+    glColor3f(0.5, 0.5, 0.5)
+    gluCylinder(quad, 2.5, 2.5, 26, 8, 1)
+    glTranslatef(0, 0, 26)
+    glColor3f(0.9, 0.2, 0.2)
+    gluSphere(quad, 5, 8, 8)
+    glPopMatrix()
+
+#feature 2 and 3 (the item standing on the counter)
+def draw_station_item(i):
+    s = stations[i]
+    k = s['item']
+    glPushMatrix()
+    glTranslatef(item_x(k, i), 10, COUNTER_TOP+1)
+    if k <= 2:
+        draw_drink(k, s['fill'], s['ready'])
+    else:
+        draw_icecream(k, s['scoops'], s['topping'])
+    glPopMatrix()
+    if s['ready']:
+        box(item_x(k, i), 10, 135, 8, 8, 8, (0.2, 0.9, 0.3))
+
+# feature 3 (finished item slides towards the customer when u press the serve button)
+def draw_slide(i):
+    sl = stations[i]['slide']
+    t = sl['t']
+    x = sl['x0'] + (STATION_X[i] - sl['x0']) * t
+    y = 10 + 55 * t
+    glPushMatrix()
+    glTranslatef(x, y, COUNTER_TOP + 1)
+    if sl['item'] <= 2:
+        draw_drink(sl['item'], 1, True)
+    else:
+        draw_icecream(sl['item'], sl['scoops'], sl['topping'])
+    glPopMatrix()
+
+#only the lever animation. the scoops are added when S is pressed(coded in keyboardListener)
+def update_icecream(s):
+    if s['lever_t'] > 0:
+        s['lever_t'] -= 1
+        s['lever'] = math.sin(3.14159 * (1 - s['lever_t'] / 26.0))
+    else:
+        s['lever'] = 0
+
+
+#used when left click is pressed. just serves the prepared drink/icecream
+def serve_order():
+    s = stations[bar_station]
+    if s['slide'] is not None:
+        return
+    if not s['ready']:
+        set_msg("Nothing ready to serve!")
+        return
+    c = s['cust']
+    if c is None or c['state'] != 'wait':
+        set_msg("No customer waiting here")
+        return
+    if c['order'] != s['item']:
+        set_msg("Wrong order!")
+        s['item'] = 0
+        s['fill'] = 0
+        s['scoops'] = 0
+        s['topping'] = False
+        s['ready'] = False
+        return
+    c['state'] = 'serving'
+    s['slide'] = {'item': s['item'], 'x0': item_x(s['item'], bar_station), 't': 0, 'cust': c,
+                  'scoops': s['scoops'], 'topping': s['topping']}
+    s['item'] = 0
+    s['fill'] = 0
+    s['scoops'] = 0
+    s['topping'] = False
+    s['ready'] = False
+
+def update_slide(i):
+    s = stations[i]
+    if s['slide'] is not None:
+        s['slide']['t'] += 0.04
+        if s['slide']['t'] >= 1:
+            pass
+            #finish_serve(i)                REMOVE COMMENT AFTER FEATURE 6
+
+
 
 #for testing-----------------------
+def draw_test_counter():
+    box(0, 15, 30, 540, 110, 60, GREEN)
+    box(0, 15, 61, 548, 118, 3, WHITE)
+
+
 def draw_test_floor():
     glBegin(GL_QUADS)
     for i in range(-5, 6):
@@ -244,15 +348,15 @@ def showScreen():
     setupCamera()
 
     draw_test_floor()
+    draw_test_counter()
     draw_barista()
     for i in range(3):
         draw_drink_machine(i)
-        s = stations[i]
-        if s['item'] in (1, 2):
-            glPushMatrix()
-            glTranslatef(item_x(s['item'], i), 10, COUNTER_TOP + 1)
-            draw_drink(s['item'], s['fill'], s['ready'])
-            glPopMatrix()
+        draw_icecream_machine(i)
+        if stations[i]['item'] != 0:
+            draw_station_item(i)
+        if stations[i]['slide'] is not None:
+            draw_slide(i)
 
     glutSwapBuffers()
 
@@ -261,6 +365,8 @@ def update():
     update_barista()
     for i in range(3):
         update_drink(stations[i])
+        update_icecream(stations[i])
+        update_slide(i)
 
 
 def idle():
@@ -278,16 +384,48 @@ def keyboardListener(key, x, y):
         bar_station = max(0, bar_station - 1)
     elif k == b'd':
         bar_station = min(2, bar_station + 1)
-    elif k in (b'1', b'2'):
+
+    #feature 2 and 3: choose item
+    elif k in (b'1', b'2', b'3', b'4'):
         s['item'] = int(k)
         s['fill'] = 0
+        s['scoops'] = 0
+        s['topping'] = False
         s['ready'] = False
         s['disp'] = False
+        s['lever_t'] = 0
+        s['lever'] = 0
+        set_msg("Selected " + ITEMS[int(k)]['name'])
 
-    #feature 2
-    elif k == b' ' and s['item'] in (1, 2):
-        if not s['ready'] and not s['disp']:
-            s['disp'] = True
+    #feature 2: dispense
+    elif k == b' ':
+        if s['item'] in (1, 2):
+            if not s['ready'] and not s['disp']:
+                s['disp'] = True
+        elif s['item'] in (3, 4):
+            set_msg("Use S for ice cream")
+        else:
+            set_msg("Pick an item first (1-4)")
+
+    #feature 3: scoop
+    elif k == b's':
+        if s['item'] in (3, 4):
+            if s['lever_t'] == 0 and not (s['scoops'] >= 2 and s['topping']):
+                if s['scoops'] < 2:
+                    s['scoops'] += 1
+                    s['ready'] = True
+                else:
+                    s['topping'] = True
+                s['lever_t'] = 26
+        elif s['item'] in (1, 2):
+            set_msg("Use SPACE for drinks")
+        else:
+            set_msg("Pick an item first (1-4)")
+
+
+def mouseListener(button, state, x, y):
+    if state == GLUT_DOWN and button == GLUT_LEFT_BUTTON:
+        serve_order()
 #--------------------------------------------------------
 
 
@@ -311,6 +449,7 @@ def main():
 
     glutDisplayFunc(showScreen)
     glutKeyboardFunc(keyboardListener)
+    glutMouseFunc(mouseListener)
     glutIdleFunc(idle)
 #----------------------------------------------
 
