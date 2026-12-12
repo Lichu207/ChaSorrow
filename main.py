@@ -97,9 +97,62 @@ def cyl(x, y, z, r1, r2, h, col):
     glColor3f(col[0], col[1], col[2])
     glPushMatrix()
     glTranslatef(x, y, z)
-    gluCylinder(quad, r1, r2, h, 12, 1)
+    gluCylinder(quad,r1, r2, h,12, 1)
     glPopMatrix()
 
+#feature 1 (Station navigation and barista body with animation)
+def draw_limb(x,y,z,angle,w,l,col):
+    glPushMatrix()
+    glTranslatef(x,y,z)
+    glRotate(angle,1,0,0)
+    glTranslatef(0,0, -l/2)
+    glScalef(w,w,l)
+    glColor3f(col[0],col[1], col[2])
+    glutSolidCube(1)
+    glPopMatrix()
+
+#used in both feature 1 and 4 (barista and customer)
+def draw_person(x, y, yaw, leg, armL, armR, head_turn, shirt, pants, skin, apron):
+    fx = -math.sin(math.radians(yaw))
+    fy = math.cos(math.radians(yaw))
+    facing_cam = (cam_eye[0] - x) * fx + (cam_eye[1] - y) * fy > 0
+
+    glPushMatrix()
+    glTranslatef(x, y, 0)
+    glRotatef(yaw, 0, 0, 1)
+    # legs
+    draw_limb(-9, 0, 50, leg, 14, 50, pants)
+    draw_limb(9, 0, 50, -leg, 14, 50, pants)
+
+    # body
+    box(0, 0, 78, 34, 18, 56, shirt)
+    if apron and facing_cam:
+        box(0, 10, 74, 30, 2, 40, WHITE)
+
+    # arms
+    draw_limb(-23, 0, 104, armL, 10, 46, shirt)
+    draw_limb(23, 0, 104, armR, 10, 46, shirt)
+
+    # head
+    glPushMatrix()
+    glTranslatef(0, 0, 122)
+    glRotatef(head_turn, 0, 0, 1)
+    ball(0, 0, 0, 14, skin)
+    if facing_cam:
+        ball(-5, 12, 2, 2, (0, 0, 0))
+        ball(5, 12, 2, 2, (0, 0, 0))
+    glPopMatrix()
+    glPopMatrix()
+
+def draw_barista():
+    swing = math.sin(bar_phase) *25
+    draw_person(bar_x, BARISTA_Y, 0, swing, -swing, swing, 0,
+                DGREEN, (0.3, 0.3, 0.35), SKINS[0], True)
+#sliding to chosen statiooon
+def update_barista():
+    global bar_x, bar_phase
+    bar_x += (STATION_X[bar_station] - bar_x) * 0.15
+    bar_phase += 0.15
 
 
 def main():
