@@ -203,9 +203,97 @@ def update_drink(s):
         else:
             s['nozzle'] = max(0, s['nozzle'] - 0.07)
 
+#feature 3(ice cream)
+def draw_icecream(kind, scoops, topping):
+    col = ITEMS[kind]['col']
+    cyl(0, 0, 2, 3, 14, 30, (0.9, 0.7, 0.4))
+    for i in range(scoops):
+        ball(0, 0, 34 + i * 15, 13.5, col)
+    if topping and scoops > 0:
+        ball(0, 0, 34 + scoops * 15, 4.5, (0.9, 0.1, 0.15))
+
+
+
+
+#for testing-----------------------
+def draw_test_floor():
+    glBegin(GL_QUADS)
+    for i in range(-5, 6):
+        for j in range(-4, 5):
+            glColor3f(1, 1, 1) if (i + j) % 2 == 0 else glColor3f(*FLOORCOLOR)
+            x0, y0 = i * 100, j * 100
+            glVertex3f(x0, y0, 0)
+            glVertex3f(x0 + 100, y0, 0)
+            glVertex3f(x0 + 100, y0 + 100, 0)
+            glVertex3f(x0, y0 + 100, 0)
+    glEnd()
+
+
+def setupCamera():
+    glMatrixMode(GL_PROJECTION)
+    glLoadIdentity()
+    gluPerspective(fovY, 1.25, 0.1, 1500)
+    glMatrixMode(GL_MODELVIEW)
+    glLoadIdentity()
+    gluLookAt(cam_eye[0], cam_eye[1], cam_eye[2], 0, 60, 60, 0, 0, 1)
+
+
+def showScreen():
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+    glLoadIdentity()
+    glViewport(0, 0, 1000, 800)
+    setupCamera()
+
+    draw_test_floor()
+    draw_barista()
+    for i in range(3):
+        draw_drink_machine(i)
+        s = stations[i]
+        if s['item'] in (1, 2):
+            glPushMatrix()
+            glTranslatef(item_x(s['item'], i), 10, COUNTER_TOP + 1)
+            draw_drink(s['item'], s['fill'], s['ready'])
+            glPopMatrix()
+
+    glutSwapBuffers()
+
+
+def update():
+    update_barista()
+    for i in range(3):
+        update_drink(stations[i])
+
+
+def idle():
+    update()
+    glutPostRedisplay()
+
+
+def keyboardListener(key, x, y):
+    global bar_station
+    k = key.lower()
+    s = stations[bar_station]
+
+    #feature 1
+    if k == b'a':
+        bar_station = max(0, bar_station - 1)
+    elif k == b'd':
+        bar_station = min(2, bar_station + 1)
+    elif k in (b'1', b'2'):
+        s['item'] = int(k)
+        s['fill'] = 0
+        s['ready'] = False
+        s['disp'] = False
+
+    #feature 2
+    elif k == b' ' and s['item'] in (1, 2):
+        if not s['ready'] and not s['disp']:
+            s['disp'] = True
+#--------------------------------------------------------
+
 
 def main():
-    global quad
+    global quad,stations #remove stations
     glutInit()
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH)
     glutInitWindowSize(1000, 800)
@@ -219,6 +307,14 @@ def main():
     #glutSpecialFunc(specialKeyListener)
     #glutMouseFunc(mouseListener)
     #glutIdleFunc(idle)
+#-------------------------------------------------------------
+    stations = [new_station(), new_station(), new_station()]
+
+    glutDisplayFunc(showScreen)
+    glutKeyboardFunc(keyboardListener)
+    glutIdleFunc(idle)
+#----------------------------------------------
+
     glutMainLoop()
 
 
