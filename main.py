@@ -100,7 +100,7 @@ def cyl(x, y, z, r1, r2, h, col):
     gluCylinder(quad,r1, r2, h,12, 1)
     glPopMatrix()
 
-#feature 1 (Station navigation and barista body with animation)
+#feature 1 (Station navigation and barista body with animation) A/D to move my guy
 def draw_limb(x,y,z,angle,w,l,col):
     glPushMatrix()
     glTranslatef(x,y,z)
@@ -148,11 +148,60 @@ def draw_barista():
     swing = math.sin(bar_phase) *25
     draw_person(bar_x, BARISTA_Y, 0, swing, -swing, swing, 0,
                 DGREEN, (0.3, 0.3, 0.35), SKINS[0], True)
+
 #sliding to chosen statiooon
 def update_barista():
     global bar_x, bar_phase
     bar_x += (STATION_X[bar_station] - bar_x) * 0.15
     bar_phase += 0.15
+
+
+#featur 2 (drink and boba dispenser stuff) 1,2 to select drink, space to dispense
+def draw_drink(kind,fill,straw):
+    color = ITEMS[kind]['col']
+    cyl(0, 0, 0, 14, 18, 40, WHITE)
+    if fill > 0.02:
+        h = 34 * fill
+        cyl(0, 0, 2, 12.5, 12.5 + h * 0.1, h, color)
+        for k in range(int(fill * 8)):
+            a = k * 0.8
+            ball(6 * math.cos(a), 6 * math.sin(a), 5, 3.3, (0.1, 0.05, 0.05))
+    if straw:
+        glPushMatrix()
+        glTranslatef(3, 0, 10)
+        glRotatef(8, 0, 1, 0)
+        cyl(0, 0, 0, 1.8, 1.8, 50, (1, 0.5, 0.65))
+        glPopMatrix()
+
+def draw_drink_machine(i):
+    s = stations[i]
+    sx = STATION_X[i]
+    box(sx - 50, 10, 110, 26, 26, 100, CREAM)
+    box(sx - 50, -3, 135, 20, 2, 22, GREEN)
+    box(sx - 25, 10, 152, 50, 14, 14, GRAY)
+    glPushMatrix()
+    glTranslatef(sx, 10, 150)
+    glRotatef(-75 - 105 * s['nozzle'], 0, 1, 0)
+    glColor3f(0.5, 0.55, 0.5)
+    gluCylinder(quad, 6, 3, 42, 10, 1)
+    glPopMatrix()
+    ball(sx, 10, 150, 8, GRAY)
+    if s['disp'] and s['nozzle'] >= 1 and s['item'] in (1, 2):
+        level = 62 + 34 * s['fill']
+        if 108 - level > 1:
+            cyl(sx, 10, level, 1.8, 1.8, 108 - level, ITEMS[s['item']]['col'])
+
+def update_drink(s):
+        if s['disp']:
+            s['nozzle'] = min(1, s['nozzle'] + 0.07)
+            if s['nozzle'] >= 1:
+                s['fill'] += 0.011
+                if s['fill'] >= 1:
+                    s['fill'] = 1
+                    s['disp'] = False
+                    s['ready'] = True
+        else:
+            s['nozzle'] = max(0, s['nozzle'] - 0.07)
 
 
 def main():
