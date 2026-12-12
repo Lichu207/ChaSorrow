@@ -145,15 +145,14 @@ def draw_person(x, y, yaw, leg, armL, armR, head_turn, shirt, pants, skin, apron
     glPopMatrix()
 
 def draw_barista():
-    swing = math.sin(bar_phase) *25
-    draw_person(bar_x, BARISTA_Y, 0, swing, -swing, swing, 0,
+    draw_person(bar_x, BARISTA_Y, 0, 0, 0,0, 0,
                 DGREEN, (0.3, 0.3, 0.35), SKINS[0], True)
 
 #sliding to chosen statiooon
 def update_barista():
-    global bar_x, bar_phase
+    global bar_x
     bar_x += (STATION_X[bar_station] - bar_x) * 0.15
-    bar_phase += 0.15
+
 
 
 #featur 2 (drink and boba dispenser stuff) 1,2 to select drink, space to dispense
