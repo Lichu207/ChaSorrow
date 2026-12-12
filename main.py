@@ -464,8 +464,13 @@ def draw_celebration():
         glutSolidCube(12)
         glPopMatrix()
 
+#feature 7 (outlet interior and ambient particle effects)
 
-
+def accent():
+    #feature 7 accent light color, L switches it
+    if neon_on:
+        return (0.72, 1.0, 0.2)
+    return (0.7, 0.75, 0.6)
 
 
 
