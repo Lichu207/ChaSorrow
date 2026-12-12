@@ -295,7 +295,7 @@ def serve_order():
         s['ready'] = False
         return
     c['state'] = 'serving'
-    s['slide'] = {'item': s['item'], 'x0': item_x(s['item'], bar_station), 't': 0, 'cust': c,
+    s['slide'] = {'item': s['item'], 'x0':item_x(s['item'], bar_station),'t': 0, 'cust': c,
                   'scoops': s['scoops'], 'topping': s['topping']}
     s['item'] = 0
     s['fill'] = 0
@@ -308,8 +308,165 @@ def update_slide(i):
     if s['slide'] is not None:
         s['slide']['t'] += 0.04
         if s['slide']['t'] >= 1:
-            pass
-            #finish_serve(i)                REMOVE COMMENT AFTER FEATURE 6
+            finish_serve(i)
+
+# feature 4 (customer spawn, animation) pressing N calls spawn_customer(), spawning customers without a timer.
+def spawn_customer():
+    free= []
+    for i in range(3):
+        if stations[i]['cust'] is None:
+            free.append(i)
+    if len(free)==0:
+        return
+    i = random.choice(free)
+    patience = max(600, 1500-100 *(outlets-1))
+    c = {'x': STATION_X[i], 'y': SPAWN_Y, 'st': i, 'order': random.randint(1, 4),
+         'state': 'arrive', 'pat': patience, 'maxpat': patience, 'phase': 0, 't': 0,
+         'col': random.choice(SHIRTS), 'skin': random.choice(SKINS)}
+    customers.append(c)
+    stations[i]['cust'] =c
+
+def free_station(c):
+    if stations[c['st']]['cust'] is c:
+        stations[c['st']]['cust'] = None
+
+def draw_customer(c):
+    #walking, waving(if served) and head shaking(if not server)
+    sw = math.sin(c['phase'])
+    state = c['state']
+    yaw = 180
+    leg = 0
+    aL = 0
+    aR = 0
+    head = 0
+    if state== 'arrive':
+        leg = 30 *sw
+        aL = -20 *sw
+        aR = 20 * sw
+    elif state == 'happy':
+        aR = 160
+        if c['t'] > 40:
+            yaw = 0
+            leg = 30 *sw
+    elif state == 'angry':
+        if c['t']<= 30:
+            head = 40*math.sin(c['t'] *0.8)
+        else:
+            yaw = 0
+            leg = 45 * sw
+            aL = -40 * sw
+            aR = 40 * sw
+    draw_person(c['x'], c['y'], yaw, leg, aL, aR, head, c['col'], (0.3, 0.3, 0.4), c['skin'], False)
+
+def update_spawning():
+    # spawn timer (faster with more outlets)
+    global spawn_timer
+    spawn_timer -= 1
+    if spawn_timer <= 0:
+        spawn_customer()
+        spawn_timer = max(110, 380 - 45 * (outlets - 1)) + random.randint(-30, 30)
+
+def update_customers():
+    #movement of every customer
+    global missed, game_over
+    for c in customers[:]:
+        st = c['state']
+        if st == 'arrive':
+            c['y'] -= 2.6
+            c['phase'] += 0.3
+            if c['y']<=CUST_Y:
+                c['y'] = CUST_Y
+                c['state'] = 'wait'
+        elif st == 'wait':
+            # feature 5 (patience goes down, faster with more outlets)
+            c['pat'] -= 1 +0.12 * (outlets-1)
+            if c['pat']<=0:
+                c['pat'] = 0
+                c['state'] = 'angry'
+                c['t'] =0
+                free_station(c)
+                missed +=1
+                set_msg("A customer left angry!")
+                if missed >= MAX_MISSED:
+                    game_over = True
+        elif st == 'happy':
+            c['t'] +=1
+            if c['t'] >30:
+                c['y'] += 5.5
+                c['phase'] += 0.6
+        if (st=='happy' or st== 'angry') and c['y'] > SPAWN_Y + 40:
+            customers.remove(c)
+
+#feature 5 bubble, spinning mini item, patience bar under it
+def draw_bubble(c):
+    x = c['x']
+    y = c['y']
+    z = 205
+    f = c['pat'] / c['maxpat']
+    box(x, y, z, 58, 4, 54, GREEN)
+    box(x, y - 1, z, 52, 4, 48, WHITE)
+    glPushMatrix()
+    glTranslatef(x, y - 3, z - 16)
+    glScalef(0.5, 0.5, 0.5)
+    glRotatef(frame * 3, 0, 0, 1)
+    if c['order'] <= 2:
+        draw_drink(c['order'], 1, True)
+    else:
+        draw_icecream(c['order'], 2, c['order'] == 4)
+    glPopMatrix()
+
+    #bar: width shrinks
+    box(x, y - 2, z - 34, 52, 5, 8, (0.2, 0.2, 0.2))
+    w = max(1, 50 * f)
+    if f > 0.5:
+        col = (2 * (1 - f), 1, 0)
+    else:
+        col = (1, 2 * f, 0)
+    box(x - (50 - w) / 2, y - 4, z - 34, w, 5, 5, col)
+    ball(x, y, z - 47, 4, WHITE)
+    ball(x, y, z - 56, 2.5, WHITE)
+
+#feature 6 (customer got the order, add money, checkk for new outlet)
+def finish_serve(i):
+    global earnings, outlets, served, celeb_t
+    s = stations[i]
+    sl = s['slide']
+    c = sl['cust']
+    s['slide'] = None
+    c['state'] = 'happy'
+    c['t'] = 0
+    free_station(c)
+    gain = int(ITEMS[sl['item']]['price'] * (1 + 0.5 * c['pat'] / c['maxpat']))
+    earnings += gain
+    served += 1
+    set_msg("Served!  +Tk " + str(gain))
+    if 1 + earnings // 1000 > outlets:
+        outlets = 1 + earnings // 1000
+        celeb_t = 180
+        set_msg("New outlet unlocked!")
+
+def draw_celebration():
+    #banner and star burst
+    age = 180 - celeb_t
+    box(0, 15, 330, 300, 6, 46, DGREEN)
+    box(0, 12, 330, 288, 6, 34, WHITE)
+    r = 30 + age * 1.7
+    for k in range(10):
+        a = 6.28 * k / 10
+        if k % 2 == 0:
+            glColor3f(1, 0.85, 0.1)
+        else:
+            glColor3f(0.4, 0.9, 0.5)
+        glPushMatrix()
+        glTranslatef(r * math.cos(a), 15, 270 + r * 0.55 * math.sin(a))
+        glutSolidCube(12)
+        glRotatef(45, 0, 1, 0)
+        glutSolidCube(12)
+        glPopMatrix()
+
+
+
+
 
 
 
