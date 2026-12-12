@@ -472,8 +472,80 @@ def accent():
         return (0.72, 1.0, 0.2)
     return (0.7, 0.75, 0.6)
 
+FONT = {
+    'C': [" ### ", "#   #", "#    ", "#    ", "#    ", "#   #", " ### "],
+    'h': ["#    ", "#    ", "#### ", "#   #", "#   #", "#   #", "#   #"],
+    'a': ["     ", "     ", " ### ", "    #", " ####", "#   #", " ####"],
+    'S': [" ####", "#    ", "#    ", " ### ", "    #", "    #", "#### "],
+    'o': ["     ", "     ", " ### ", "#   #", "#   #", "#   #", " ### "],
+    'r': ["     ", "     ", "# ## ", "##  #", "#    ", "#    ", "#    "],
+    'w': ["     ", "     ", "#   #", "#   #", "# # #", "## ##", "#   #"],
+}
 
 
+def draw_word(word, cx, y, cz, u, col, dirx):
+    # uses the dictionary to build the "ChaSorrow"
+    total = len(word) * 6 - 1
+    for n in range(len(word)):
+        pat = FONT[word[n]]
+        for row in range(7):
+            for c in range(5):
+                if pat[row][c] == '#':
+                    ux = n * 6 + c - (total - 1) / 2.0
+                    box(cx + dirx * ux * u, y, cz + (3 - row) * u, u, 3, u, col)
+def draw_floor():
+    # white and light green tiles
+    glBegin(GL_QUADS)
+    for i in range(12):
+        for j in range(11):
+            x0 = -600 + i * 100
+            y0 = -500 + j * 100
+            if (i + j) % 2 == 0:
+                glColor3f(1, 1, 1)
+            else:
+                glColor3f(FLOORCOLOR[0], FLOORCOLOR[1], FLOORCOLOR[2])
+            glVertex3f(x0, y0, 0)
+            glVertex3f(x0 + 100, y0, 0)
+            glVertex3f(x0 + 100, y0 + 100, 0)
+            glVertex3f(x0, y0 + 100, 0)
+    glEnd()
+
+def draw_counter():
+    #counter, current barista pad is yellow
+    box(0, 15, 30, 540, 110, 60, GREEN)
+    box(0, 15, 61, 548, 118, 3, WHITE)
+    box(0, 72, 8, 520, 2, 5, accent())
+    if cam_eye[1] > 15:
+        draw_word("ChaSorrow", 0, 72, 30, 5, WHITE, -1)
+    for i in range(3):
+        if i == bar_station:
+            box(STATION_X[i], 10, 63, 74, 58, 1, (1, 0.95, 0.4))
+        else:
+            box(STATION_X[i], 10, 63, 74, 58, 1, CREAM)
+
+def draw_particle(p):
+   # for the ambience
+    r = 2 + 4 * (1 - p['life'] / p['max'])
+    if p['k'] == 'hot':
+        ball(p['x'], p['y'], p['z'], r, (0.95, 0.95, 0.95))
+    else:
+        ball(p['x'], p['y'], p['z'], r, (0.75, 0.92, 1.0))
+
+def update_particles():
+    # feature 7 (steam goes up from drink machines, cold vapor goes down from ice cream)
+    if len(particles) < 40:
+        for i in range(3):
+            if frame % 15 == i * 4:
+                particles.append({'k': 'hot', 'x': STATION_X[i] - 50, 'y': 10, 'z': 162,
+                                  'vz': 0.7, 'life': 60, 'max': 60})
+            if frame % 15 == i * 4 + 2:
+                particles.append({'k': 'cold', 'x': STATION_X[i] + 42, 'y': 10, 'z': 144,
+                                  'vz': -0.6, 'life': 50, 'max': 50})
+    for p in particles[:]:
+        p['z'] += p['vz']
+        p['life'] -= 1
+        if p['life'] <= 0 or p['z'] < COUNTER_TOP + 2:
+            particles.remove(p)
 
 #for testing-----------------------
 def draw_test_counter():
