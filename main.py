@@ -479,7 +479,7 @@ def draw_test_counter():
 def draw_test_floor():
     glBegin(GL_QUADS)
     for i in range(-5, 6):
-        for j in range(-4, 5):
+        for j in range(-4, 6):
             glColor3f(1, 1, 1) if (i + j) % 2 == 0 else glColor3f(*FLOORCOLOR)
             x0, y0 = i * 100, j * 100
             glVertex3f(x0, y0, 0)
@@ -495,7 +495,7 @@ def setupCamera():
     gluPerspective(fovY, 1.25, 0.1, 1500)
     glMatrixMode(GL_MODELVIEW)
     glLoadIdentity()
-    gluLookAt(cam_eye[0], cam_eye[1], cam_eye[2], 0, 60, 60, 0, 0, 1)
+    gluLookAt(cam_eye[0], cam_eye[1], cam_eye[2], 0, 100, 75, 0, 0, 1)
 
 
 def showScreen():
@@ -507,6 +507,12 @@ def showScreen():
     draw_test_floor()
     draw_test_counter()
     draw_barista()
+
+    for c in customers:
+        draw_customer(c)
+        if c['state'] in ('wait', 'serving'):
+            draw_bubble(c)
+
     for i in range(3):
         draw_drink_machine(i)
         draw_icecream_machine(i)
@@ -515,25 +521,46 @@ def showScreen():
         if stations[i]['slide'] is not None:
             draw_slide(i)
 
+    if celeb_t > 0:
+        draw_celebration()
+
     glutSwapBuffers()
 
 
 def update():
+    global frame, msg_t, celeb_t
+    frame += 1
     update_barista()
+    update_spawning()
+    update_customers()
     for i in range(3):
         update_drink(stations[i])
         update_icecream(stations[i])
         update_slide(i)
+    if celeb_t > 0:
+        celeb_t -= 1
+    if msg_t > 0:
+        msg_t -= 1
 
 
 def idle():
-    update()
+    if not paused and not game_over:
+        update()
     glutPostRedisplay()
 
 
 def keyboardListener(key, x, y):
-    global bar_station
+    global bar_station, paused
     k = key.lower()
+
+    if k == b'p':
+        if not game_over:
+            paused = not paused
+        return
+
+    if game_over or paused:
+        return
+
     s = stations[bar_station]
 
     #feature 1
@@ -541,6 +568,10 @@ def keyboardListener(key, x, y):
         bar_station = max(0, bar_station - 1)
     elif k == b'd':
         bar_station = min(2, bar_station + 1)
+
+    #feature 4
+    elif k == b'n':
+        spawn_customer()
 
     #feature 2 and 3: choose item
     elif k in (b'1', b'2', b'3', b'4'):
@@ -582,12 +613,13 @@ def keyboardListener(key, x, y):
 
 def mouseListener(button, state, x, y):
     if state == GLUT_DOWN and button == GLUT_LEFT_BUTTON:
-        serve_order()
+        if not paused and not game_over:
+            serve_order()
 #--------------------------------------------------------
 
 
 def main():
-    global quad,stations #remove stations
+    global quad,stations,customers,spawn_timer #remove stations,customers,spawn_timer
     glutInit()
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH)
     glutInitWindowSize(1000, 800)
@@ -603,6 +635,8 @@ def main():
     #glutIdleFunc(idle)
 #-------------------------------------------------------------
     stations = [new_station(), new_station(), new_station()]
+    customers = []
+    spawn_timer = 40
 
     glutDisplayFunc(showScreen)
     glutKeyboardFunc(keyboardListener)
