@@ -547,6 +547,47 @@ def update_particles():
         if p['life'] <= 0 or p['z'] < COUNTER_TOP + 2:
             particles.remove(p)
 
+# feature 8(camera angles, manual camera) press C to change perspective, arrow keys to control camera, right click to reset
+def setupCamera():
+    global cam_eye
+    glMatrixMode(GL_PROJECTION)
+    glLoadIdentity()
+    gluPerspective(fovY, 1.25, 0.1, 1500)
+    glMatrixMode(GL_MODELVIEW)
+    glLoadIdentity()
+
+    if cam_preset == 0:
+        ex, ey, ez = bar_x + 60, -320, 240
+        tx, ty, tz = bar_x * 0.6, 60, 60
+    elif cam_preset == 1:
+        ex, ey, ez = 0, 420, 220
+        tx, ty, tz = 0, -30, 70
+    else:
+        ex, ey, ez = 480, 300, 360
+        tx, ty, tz = 0, 0, 60
+
+    # orbit around the counter
+    a = math.radians(cam_orbit)
+    dx = ex
+    dy = ey - 15
+    ex = dx * math.cos(a) - dy * math.sin(a)
+    ey = dx * math.sin(a) + dy * math.cos(a) + 15
+    ez += cam_height
+
+    cam_eye = (ex, ey, ez)
+    gluLookAt(ex, ey, ez, tx, ty, tz, 0, 0, 1)
+
+def specialKeyListener(key, x, y):
+    global cam_orbit, cam_height
+    if key == GLUT_KEY_LEFT:
+        cam_orbit -= 3
+    if key == GLUT_KEY_RIGHT:
+        cam_orbit += 3
+    if key == GLUT_KEY_UP:
+        cam_height = min(400, cam_height + 10)
+    if key == GLUT_KEY_DOWN:
+        cam_height = max(-120, cam_height - 10)
+        
 #for testing-----------------------
 def draw_test_counter():
     box(0, 15, 30, 540, 110, 60, GREEN)
@@ -610,10 +651,12 @@ def update():
     update_barista()
     update_spawning()
     update_customers()
+    update_particles()
     for i in range(3):
         update_drink(stations[i])
         update_icecream(stations[i])
         update_slide(i)
+
     if celeb_t > 0:
         celeb_t -= 1
     if msg_t > 0:
