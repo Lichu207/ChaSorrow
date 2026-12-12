@@ -37,10 +37,68 @@ SHIRTS = [(0.9, 0.4, 0.4), (0.4, 0.55, 0.9), (0.95, 0.8, 0.3), (0.7, 0.5, 0.85),
 SKINS = [(0.95, 0.78, 0.62), (0.78, 0.58, 0.42), (0.6, 0.42, 0.3)]
 CAM_NAMES = ["Barista View", "Front View", "Overview"]
 
+# camera variables
+quad = None
+cam_eye = (0, -320, 240)
+cam_preset = 0
+cam_orbit = 0
+cam_height = 0
 
+neon_on = True
+earnings = 0
+outlets = 1
+served = 0
+missed = 0
+game_over = False
+paused = False
+frame = 0
+bar_x = 0
+bar_station = 1
+bar_phase = 0
+customers = []
+stations = []
+particles = []
+spawn_timer = 60
+celeb_t = 0
+msg = ""
+msg_t = 0
 
+def new_station():
+    return {'item': 0, 'fill': 0, 'scoops': 0, 'topping': False, 'ready': False,
+            'disp': False, 'nozzle': 0, 'lever': 0, 'lever_t': 0, 'slide': None, 'cust': None}
 
+def set_msg(text):
+    global msg, msg_t
+    msg = text
+    msg_t = 150
 
+#the x-coordinate of the items
+def item_x(kind, i):
+    if kind >= 3:
+        return STATION_X[i] + 42
+    return STATION_X[i]
+
+def box(x, y, z, sx, sy, sz, color):
+    glColor3f(color[0], color[1], color[2])
+    glPushMatrix()
+    glTranslatef(x, y, z)
+    glScalef(sx, sy, sz)
+    glutSolidCube(1)
+    glPopMatrix()
+
+def ball(x, y, z, r, col):
+    glColor3f(col[0], col[1], col[2])
+    glPushMatrix()
+    glTranslatef(x, y, z)
+    gluSphere(quad, r, 10, 10)
+    glPopMatrix()
+
+def cyl(x, y, z, r1, r2, h, col):
+    glColor3f(col[0], col[1], col[2])
+    glPushMatrix()
+    glTranslatef(x, y, z)
+    gluCylinder(quad, r1, r2, h, 12, 1)
+    glPopMatrix()
 
 
 
