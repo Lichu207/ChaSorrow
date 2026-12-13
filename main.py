@@ -637,6 +637,27 @@ def draw_text(x, y, text, font=GLUT_BITMAP_HELVETICA_18, color=TEXTCOLOR):
     glPopMatrix()
     glMatrixMode(GL_MODELVIEW)
 
+def draw_rect(x1, y1, x2, y2, col):
+    # flat panel behind the text
+    glMatrixMode(GL_PROJECTION)
+    glPushMatrix()
+    glLoadIdentity()
+    gluOrtho2D(0, 1000, 0, 800)
+    glMatrixMode(GL_MODELVIEW)
+    glPushMatrix()
+    glLoadIdentity()
+    glColor3f(col[0], col[1], col[2])
+    glBegin(GL_QUADS)
+    glVertex3f(x1, y1, 0)
+    glVertex3f(x2, y1, 0)
+    glVertex3f(x2, y2, 0)
+    glVertex3f(x1, y2, 0)
+    glEnd()
+    glPopMatrix()
+    glMatrixMode(GL_PROJECTION)
+    glPopMatrix()
+    glMatrixMode(GL_MODELVIEW)
+
 def status_text(s):
     k = s['item']
     if k == 0:
@@ -676,6 +697,7 @@ def draw_hud():
 
         draw_text(380, 400, "PAUSED - press P", GLUT_BITMAP_TIMES_ROMAN_24)
     if game_over:
+        draw_rect(250, 300, 750, 520, (0.9, 0.3, 0.3))
         draw_text(390, 470, "SHIFT FAILED", GLUT_BITMAP_TIMES_ROMAN_24, (1, 1, 1))
         draw_text(330, 420, "You missed " + str(MAX_MISSED) + " customers.", GLUT_BITMAP_HELVETICA_18, (1, 1, 1))
         draw_text(330, 390, "Final earnings: Tk " + str(earnings), GLUT_BITMAP_HELVETICA_18, (1, 1, 1))
